@@ -25,4 +25,5 @@ First, I had UPN suffix zaraainc.onmicrosoft.com still set from my study lab env
 
 Next, I used New-ZaraaOUStructure.ps1 to script out the new OU tree. Included if/elseif statements within the script to account for existing OU's from the previous project. For these existing OU's, write-output "Exists" for all existing OU if the script is ran to ensure no errors occur.
 
+Here is the newly created Zaraa Health, Inc. on-premises Active Directory domain tree.
 ![Directory Tree](docs/images/ADUC1.jpg)
