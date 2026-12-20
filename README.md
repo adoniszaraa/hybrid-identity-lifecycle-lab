@@ -7,7 +7,7 @@ The lab also walks through a real-world modernization path facing many legacy do
 ## Lab environment
 - I am using Hyper-V (Windows Server 2022) to create on-premises AD domain `zaraainc.local`, the source of authority for identities
 - I am using a P2 trial license of Microsoft Entra ID tenant with custom domain `zaraainc.com`, connected through Entra Connect Sync
-- I willset up AD FS federation, but then later show how to retire it in favor of Password Hash Sync
+- I will set up AD FS federation, but then later show how to retire it in favor of Password Hash Sync
 
 #
 Zaraa Health, Inc. is a fictional healthcare organization. All names and data are fictional.
