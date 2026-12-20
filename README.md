@@ -27,3 +27,21 @@ Next, I used New-ZaraaOUStructure.ps1 to script out the new OU tree. Included if
 
 Here is the newly created Zaraa Health, Inc. on-premises Active Directory domain tree.
 ![Directory Tree](docs/images/ADUC1.jpg)
+
+# Phase 1: Joiner, Mover, Leaver (JML) Automation
+I created a fictional export of HR data `config/hr-feed-.csv` as the source of truth for AD user accounts. `Script-ZaraaJML.ps1` matches each HR record to AD by EmployeeID and takes one action:
+It creates new hires (joiners)
+It updates roles and location changes (movers)
+Or it disables terminated staff (leavers)
+So accounts that already match the HR data in the feed file are left alone, the script is safe to run everyday. Each run supports `-WhatIf`, and exports to a CSV log file. Additionally, leavers produce a logfile that saves their groups before removal, so if the termination is reversed, access can be regranted. However, each of these reversed terminations is flagged for HR review before permissions are granted.
+I used the **AGDLP** Access model. Users are placed in global role groups (e.g. `Lab-Supervisors`), role groups are nested in domain local groups (e.g. `LabShare-Modify`), and only domain local groups are granted permissions, so no user is ever assigned access directly.
+
+![JML Script](docs/images/JMLscript.jpg)
+Automation: Joining, safely rerunning, Moving, and Leaving.
+
+![Rejoiner](docs/images/rejoiner.jpg)
+Rejoiners are flagged for HR review.
+
+![Can it break?](docs/images/breaktesting.jpg)
+Trying some breaktesting. Created a second James Carter, who was automatically assigned jcarter2 and james.carter2@zaraainc.com.
+Leaving role blank generates an error message.

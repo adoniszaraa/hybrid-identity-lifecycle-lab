@@ -1,0 +1,11 @@
+Department,Title,Groups
+Laboratory,Medical Technologist,Lab-Technologists
+Laboratory,Lab Supervisor,Lab-Technologists;Lab-Supervisors
+Radiology,Radiologic Technologist,Radiology-Technologists
+Pharmacy,Pharmacist,Pharmacy-Pharmacists
+Pharmacy,Pharmacy Technician,Pharmacy-Technicians
+Nursing,Registered Nurse,Nursing-RNs
+Biomedical Engineering,Biomedical Engineer,Biomed-Engineers
+Information Technology,IT Specialist,IT-Specialists
+Human Resources,HR Specialist,HR-Specialists
+Front Desk,Medical Support Assistant,FrontDesk-MSAs

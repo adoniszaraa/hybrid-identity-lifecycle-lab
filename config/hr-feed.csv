@@ -1,0 +1,9 @@
+EmployeeID,FirstName,LastName,Site,Department,Title,ManagerID,Status
+100001,Maria,Lopez,Main Campus,Laboratory,Lab Supervisor,,Active
+100002,James,Carter,Main Campus,Laboratory,Medical Technologist,100001,Active
+100003,Aisha,Khan,Main Campus,Pharmacy,Pharmacist,,Active
+100004,Tom,Nguyen,Main Campus,Pharmacy,Pharmacy Technician,100003,Active
+100005,Sarah,Miller,Riverside Clinic,Nursing,Registered Nurse,,Active
+100006,David,Brooks,Riverside Clinic,Front Desk,Medical Support Assistant,100005,Active
+100007,Emily,Chen,Main Campus,Radiology,Radiologic Technologist,,Active
+100008,Robert,Hayes,Main Campus,Information Technology,IT Specialist,,Active
