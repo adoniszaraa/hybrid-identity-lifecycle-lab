@@ -6,7 +6,7 @@ Zaraa Health, Inc. is a fictional healthcare organization. All names and data ar
 | Phase | Topic | Status |
 | --- | --- | --- |
 | 0 | Directory foundation | COMPLETE |
-| 1 | Joiner, mover, leaver automation | COMPLETE |
+| 1 | Joiner, Mover, Leaver (JML) Automation | COMPLETE |
 | 2 | Access governance and audit reports | Planned |
 | 3 | Security baseline, GPO and delegation | Planned |
 | 4 | Hybrid identity with Entra Connect Sync | Planned |
