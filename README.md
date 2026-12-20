@@ -1,7 +1,14 @@
-# Hybrid Identity Lifecycle Home Lab
-Synopsis: Joiner, Mover, Leaver automation with audit-ready access governance across on-premises Active Directory and Microsoft Entra ID
+# Zaraa Health, Inc: A Hybrid Identity Lifecycle Lab
 
-Objective: I am using Hyper V to create an on-premises Active Directory domain zaraainc.local to sync with a P2 trial license of Microsoft Entra ID. AD stays the source of truth, I will federate with AD FS to my custom domain zaraainc.com, and Entra Connect Sync is the bridge to the cloud.
+Objective: I am automating joiner, mover and leaver processing with audit-ready access governance, built across both on-premises Active Directory and Microsoft Entra ID. 
+
+The lab also walks through a real-world modernization path facing many legacy domain structures today: federating with AD FS, then migrating to cloud authentication with a staged rollout.
+
+## Lab environment
+- On-premises AD domain `zaraainc.local` on Hyper-V (Windows Server 2022), the source of authority for identities
+- Microsoft Entra ID tenant with custom domain `zaraainc.com`, connected through Entra Connect Sync
+- AD FS federation, later retired in favor of Password Hash Sync
+
 #
 Zaraa Health, Inc. is a fictional healthcare organization. All names and data are fictional.
 
