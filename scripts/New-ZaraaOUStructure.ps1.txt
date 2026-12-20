@@ -1,9 +1,3 @@
-<#
-.SYNOPSIS
-    Builds the Zaraa Health OU tree. Safe to re-run: existing OUs are skipped.
-.EXAMPLE
-    .\New-ZaraaOUStructure.ps1 -WhatIf
-#>
 [CmdletBinding(SupportsShouldProcess)]
 param()
 
