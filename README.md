@@ -5,8 +5,8 @@ Objective: I am automating joiner, mover and leaver processing with audit-ready 
 The lab also walks through a real-world modernization path facing many legacy domain structures today: federating with AD FS, then migrating to cloud authentication with a staged rollout.
 
 ## Lab environment
-- On-premises AD domain `zaraainc.local` on Hyper-V (Windows Server 2022), the source of authority for identities
-- Microsoft Entra ID tenant with custom domain `zaraainc.com`, connected through Entra Connect Sync
+- I am using Hyper-V (Windows Server 2022) to create on-premises AD domain `zaraainc.local`, the source of authority for identities
+- I am using a P2 trial license of Microsoft Entra ID tenant with custom domain `zaraainc.com`, connected through Entra Connect Sync
 - AD FS federation, later retired in favor of Password Hash Sync
 
 #
