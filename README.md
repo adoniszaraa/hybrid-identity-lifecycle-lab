@@ -19,7 +19,7 @@ Zaraa Health, Inc. is a fictional healthcare organization. All names and data ar
 In this phase, I created the on-premises AD directory foundation for Zaraa Health, Inc. In my home lab, I used Hyper-V and Microsoft Windows Server 2022 to create an Active Directory domain. I used Server Manager to install AD DS and promote this VM ZARAA-DC1 to Domain Controller. I used this AD environment in my recent studying for the SC-300 certification, so here is some cleanup that I needed to script out!
 
 ![UPN Cleanup](docs/images/UPN-Cleanup.jpg)
-First, I had UPN suffix zaraainc.onmicrosoft.com still set. I needed to identify users with the suffix, replace the UPN with my newly registered domain zaraainc.com and remove the old domain.
+First, I had UPN suffix zaraainc.onmicrosoft.com still set from my study lab environment. Because I am reusing this VM for this project, I need to identify users with the suffix, replace the UPN with my newly registered domain zaraainc.com and remove the old domain.
 
 ![Create OU](docs/images/whatif.jpg)
 
