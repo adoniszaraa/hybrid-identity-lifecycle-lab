@@ -1,4 +1,4 @@
-# Zaraa Health, Inc: A Hybrid Identity Lifecycle Lab
+# Zaraa Health, Inc: A Hybrid Identity Lab
 
 Objective: I am automating joiner, mover and leaver processing with audit-ready access governance, built across both on-premises Active Directory and Microsoft Entra ID. 
 
