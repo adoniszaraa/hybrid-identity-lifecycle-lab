@@ -1,0 +1,2 @@
+Set-ADForest -Identity (Get-ADForest) -UPNSuffixes @{ Add = '<your-domain>' }
+(Get-ADForest).UPNSuffixes
