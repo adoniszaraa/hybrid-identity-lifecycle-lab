@@ -1,5 +1,4 @@
 # Hybrid Identity Lifecycle Lab
-#
 Joiner, Mover, Leaver automation with audit-ready access governance across on-premises Active Directory and Microsoft Entra ID
 #
 
