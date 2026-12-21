@@ -1,8 +1,8 @@
 # Zaraa Health, Inc: A Hybrid Identity Lab
 
-Objective: I am automating joiner, mover and leaver processing with audit-ready access governance, built across both on-premises Active Directory and Microsoft Entra ID. 
+Objective: I am automating joiner, mover and leaver (JML) user processing with auditing and access governance, across both on-premises Active Directory and Microsoft Entra ID. 
 
-The lab also walks through a real-world modernization path facing many legacy domain structures today: federating with AD FS, then migrating to cloud authentication with a staged rollout.
+The lab also walks through a problem facing many real-world organizations with legacy domain structures today: federating with AD FS, then migrating to cloud authentication.
 
 ## Lab environment
 - I am using Hyper-V (Windows Server 2022) to create on-premises AD domain `zaraainc.local`, the source of authority for identities
