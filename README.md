@@ -67,15 +67,15 @@ This phase implements an audit script to run against AD, not Entra, because the 
 
 What am I auditing? These checks were selected based on standard FISMA audit criteria.
 
-|Check|What it flags|Severity|Rule it enforces
-|Elevated Privilege accounts|Any user in Domain Admins, Enterprise Admins, Schema Admins, Administrators, Account Operators, Backup Operators or Server Operators (including through nesting) whose account is outside Admin\Accounts|High|Admin rights only on separate EP accounts designated with adm-|
-|AGDLP violation|A user placed directly in a domain local group|High|Users get access only through role groups|
-|Password policy exception|Enabled accounts with password never expires or password not required|High (Medium in Service Accounts)|Every password expires, unless an exception is documented|
-|Role drift|Users in a role group the role map doesn’t grant them, missing a group it does, or with no role-map entry|Medium / Low|Access matches the role map|
-|Stale user|Enabled users with no logon in the last 90 days (or never, if created before that)|	|Medium|Unused accounts get disabled|
-|Leaver hygiene|Disabled accounts still in groups or outside the Disabled OU|Medium / Low|The leaver process ran fully|
-|Empty group|Groups under Groups with no members|Low|Every group has a purpose|
-|Stale computer|Enabled workstations with no logon in 90 days|Low|Retired devices get disabled|
+| Check | What it flags | Severity | Rule it enforces |
+| Elevated Privilege accounts |Any user in Domain Admins, Enterprise Admins, Schema Admins, Administrators, Account Operators, Backup Operators or Server Operators (including through nesting) whose account is outside Admin\Accounts | High | Admin rights only on separate EP accounts designated with adm- |
+| AGDLP violation | A user placed directly in a domain local group | High | Users get access only through role groups |
+| Password policy exception | Enabled accounts with password never expires or password not required | High (Medium in Service Accounts) | Every password expires, unless an exception is documented |
+|Role drift | Users in a role group the role map doesn’t grant them, missing a group it does, or with no role-map entry | Medium / Low | Access matches the role map |
+| Stale user | Enabled users with no logon in the last 90 days (or never, if created before that) | Medium | Unused accounts get disabled |
+| Leaver hygiene | Disabled accounts still in groups or outside the Disabled OU | Medium / Low | The leaver process ran fully |
+| Empty group | Groups under Groups with no members | Low | Every group has a purpose |
+| Stale computer | Enabled workstations with no logon in 90 days | Low | Retired devices get disabled |
 
 `Script-ZaraaAccessAudit.ps1` is a read-only audit script that checks Active Directory against the lab's own access rules and produces a CSV and HTML findings report.
 
@@ -105,15 +105,15 @@ I also "implemented domain password and lockout policies based on DoD STIG-style
 Next I configured two GPO's. An Audit Policy GPO linked to the Domain Controllers and Zaraa Health OUs, and a Workstation Security GPO linked to the Workstations OU.
 
 **Enabled settings within the Audit Policy GPO**
-|Category|Subcategory|Why|
-|Account Logon|Credential Validation|Bad passwords (4776)|
-|Account Logon|Kerberos Authentication Service|Logons and failures (4768, 4771)|
-|Account Management|User Account Management|Creates, resets, lockouts (4720, 4724, 4740)|
-|Account Management|Security Group Management|Group membership changes (4728, 4732)|
-|Logon/Logoff|Logon|Who logged on where (4624, 4625)|
-|Logon/Logoff|Account Lockout|Lockout source (4625 with lockout status)|
-|DS Access|Directory Service Changes|Before/after values on AD objects (5136)|
-|Policy Change|Audit Policy Change|Someone turning auditing off (4719)|
+| Category | Subcategory | Why |
+| Account Logon | Credential Validation | Bad passwords (4776) |
+| Account Logon | Kerberos Authentication Service | Logons and failures (4768, 4771) |
+| Account Management | User Account Management | Creates, resets, lockouts (4720, 4724, 4740) |
+| Account Management | Security Group Management | Group membership changes (4728, 4732) |
+| Logon/Logoff | Logon | Who logged on where (4624, 4625) |
+| Logon/Logoff | Account Lockout | Lockout source (4625 with lockout status) |
+| DS Access | Directory Service Changes | Before/after values on AD objects (5136) |
+| Policy Change | Audit Policy Change | Someone turning auditing off (4719) |
 
 **Enabled settings with the Workstation Security GPO**
 • Interactive logon: Machine inactivity limit = 900 seconds
