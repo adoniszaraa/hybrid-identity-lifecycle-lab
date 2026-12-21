@@ -68,6 +68,7 @@ This phase implements an audit script to run against AD, not Entra, because the 
 What am I auditing? These checks were selected based on standard FISMA audit criteria.
 
 | Check | What it flags | Severity | Rule it enforces |
+| --- | --- | --- | --- |
 | Elevated Privilege accounts |Any user in Domain Admins, Enterprise Admins, Schema Admins, Administrators, Account Operators, Backup Operators or Server Operators (including through nesting) whose account is outside Admin\Accounts | High | Admin rights only on separate EP accounts designated with adm- |
 | AGDLP violation | A user placed directly in a domain local group | High | Users get access only through role groups |
 | Password policy exception | Enabled accounts with password never expires or password not required | High (Medium in Service Accounts) | Every password expires, unless an exception is documented |
@@ -106,6 +107,7 @@ Next I configured two GPO's. An Audit Policy GPO linked to the Domain Controller
 
 **Enabled settings within the Audit Policy GPO**
 | Category | Subcategory | Why |
+| --- | --- | --- |
 | Account Logon | Credential Validation | Bad passwords (4776) |
 | Account Logon | Kerberos Authentication Service | Logons and failures (4768, 4771) |
 | Account Management | User Account Management | Creates, resets, lockouts (4720, 4724, 4740) |
