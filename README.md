@@ -149,3 +149,15 @@ Finally, creation of the gMSA account. Later in this project I will configure it
 I removed the 10 hour waiting period for the KDS root key, and originally I specified my DC in the list of authorized computers to use this account. In production, however, this would be a security group, so I went back and created group gmsa-audit-hosts and added ZARAAINC-DC1 into it.
 
 # Phase 4: Hybrid identity with Entra Connect Sync
+This phase connects the on-premises domain to the Entra ID tenant. AD stays the source of authority. When I am completed with this phase, my aim is so the JML script from Phase 1 still automatically creates, moves and disables accounts, and Entra Connect Sync (Cloud Sync is not compatible with AD FS) carries those changes to the cloud every 30 minutes. Users sign in to Microsoft 365 and Entra with their AD password through password hash sync (PHS)
+
+First I verify the domain `zaraainc.com` within Entra ID.
+![Verified!](docs/images/domainverify.jpg)
+
+I need to fix the UPNs for our on-prem users using script `Set-ZaraaUpnSuffix.ps1`. During my SC-300 certification exam prep, I created a lot of users within the cloud. After I sync, accounting for existing users before the domain was even verified is a great realistic exercise, and telling identities apart is a daily IAM task. Not to mention challenges with soft matching.
+
+![UPNs look good](docs/images/upnsync.jpg)
+
+On-prem users look ready for sync! As you can see, the adm-azaraa domain admin account stays `adm-azaraa@zaraainc.local` and that is on purpose. Admin accounts never sync to Entra.
+
+There is still a few more things I need to do before I can sync to the cloud. I need to take an inventory of existing cloud users.
