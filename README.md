@@ -87,7 +87,9 @@ Here is the output of that audit:
 
 These findings can be easily remediated of course:
 >Remove-ADGroupMember -Identity 'Domain Admins'   -Members rhayes  -Confirm:$false
+>
 >Remove-ADGroupMember -Identity 'LabShare-Modify' -Members tnguyen -Confirm:$false
+>
 >Set-ADUser -Identity echen -PasswordNeverExpires $false
 
 As you can see the built-in Administrator account shows up several times in this audit. This Admin account will always show up here flagged for elevated privilege access. This account serves as a glassbreak admin account, and, in addition to documenting this accepted risk, we can implement very complex password requirements, specify owners, sign-ins logged and reviewed, among other risk mitigation strategies.
@@ -120,20 +122,28 @@ Next I configured two GPO's. An Audit Policy GPO linked to the Domain Controller
 
 Finally, creation of the gMSA account. Later in this project I will configure it to automatically run the audit script from phase 2.
 
->> Add-KdsRootKey -EffectiveTime ((Get-Date).AddHours(-10))
->>
->> $base = (Get-ADDomain).DistinguishedName
->> New-ADGroup -Name 'gmsa-audit-Hosts' -GroupScope DomainLocal -GroupCategory Security `
+> Add-KdsRootKey -EffectiveTime ((Get-Date).AddHours(-10))
+>
+> $base = (Get-ADDomain).DistinguishedName
+>
+> New-ADGroup -Name 'gmsa-audit-Hosts' -GroupScope DomainLocal -GroupCategory Security `
+>
 >>   -Path "OU=Groups,OU=Admin,OU=Zaraa Health,$base" `
+>>
 >>   -Description 'Computers allowed to use gmsa-audit'
->> Add-ADGroupMember 'gmsa-audit-Hosts' -Members (Get-ADComputer $env:COMPUTERNAME)
+>
+> Add-ADGroupMember 'gmsa-audit-Hosts' -Members (Get-ADComputer $env:COMPUTERNAME)
+>
+> New-ADServiceAccount -Name 'gmsa-audit' -DNSHostName 'gmsa-audit.zaraainc.local' `
 >>
->> New-ADServiceAccount -Name 'gmsa-audit' -DNSHostName 'gmsa-audit.zaraainc.local' `
 >>   -Path "OU=Service Accounts,OU=Zaraa Health,$base" `
->>   -PrincipalsAllowedToRetrieveManagedPassword 'gmsa-audit-Hosts'
 >>
->> Install-ADServiceAccount 'gmsa-audit'
->> Test-ADServiceAccount 'gmsa-audit'   # True
+>>   -PrincipalsAllowedToRetrieveManagedPassword 'gmsa-audit-Hosts'
+>
+> Install-ADServiceAccount 'gmsa-audit'
+>
+> Test-ADServiceAccount 'gmsa-audit'   # True
 
 I removed the 10 hour waiting period for the KDS root key, and originally I specified my DC in the list of authorized computers to use this account. In production, however, this would be a security group, so I went back and created group gmsa-audit-hosts and added ZARAAINC-DC1 into it.
 
+# Phase 4: Hybrid identity with Entra Connect Sync
