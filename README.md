@@ -154,7 +154,7 @@ This phase connects the on-premises domain to the Entra ID tenant. AD stays the 
 First I verify the domain `zaraainc.com` within Entra ID.
 ![Verified!](docs/images/domainverify.jpg)
 
-I need to fix the UPNs for our on-prem users using script `Set-ZaraaUpnSuffix.ps1`. During my SC-300 certification exam prep, I created a lot of users within the cloud. After I sync, accounting for existing users before the domain was even verified is a great realistic exercise, and telling identities apart is a daily IAM task. Not to mention challenges with soft matching.
+I need to fix the UPNs for our on-prem users using script `Set-ZaraaUpnSuffix.ps1`. During my SC-300 certification exam prep, I created a lot of users within the cloud, and I think I am going to leave them for now. After I sync, accounting for existing users before the domain was even verified is a great realistic exercise, and telling identities apart is a daily IAM task. Not to mention challenges with soft matching.
 
 ![UPNs look good](docs/images/upnsync.jpg)
 
