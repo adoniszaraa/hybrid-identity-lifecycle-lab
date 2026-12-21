@@ -14,14 +14,13 @@ Zaraa Health, Inc. is a fictional healthcare organization. All names and data ar
 
 | Phase | Topic | Status |
 | --- | --- | --- |
-| 0 | Directory foundation | COMPLETE |
+| 0 | Directory Foundation | COMPLETE |
 | 1 | Joiner, Mover, Leaver (JML) Automation | COMPLETE |
-| 2 | Access governance and audit reports | Planned |
-| 3 | Security baseline, GPO and delegation | Planned |
-| 4 | Hybrid identity with Entra Connect Sync | Planned |
+| 2 | On-Prem Access Governance and Audit Reports | COMPLETE |
+| 3 | Hardening, GPO and gMSA | COMPLETE |
+| 4 | Hybrid identity with Entra Connect Sync | In Progress |
 | 5 | Cloud access controls (Entra ID P2) | Planned |
 | 6 | AD FS federation and migration to cloud authentication | Planned |
-| 7 | Troubleshooting and client monitoring | Planned |
 
 # Phase 0: Directory Foundation
 
@@ -32,7 +31,7 @@ First, I had UPN suffix zaraainc.onmicrosoft.com still set from my study lab env
 
 ![Create OU](docs/images/whatif.jpg)
 
-Next, I used New-ZaraaOUStructure.ps1 to script out the new OU tree. Included if/elseif statements within the script to account for existing OU's from the previous project. For these existing OU's, write-output "Exists" for all existing OU if the script is ran to ensure no errors occur.
+Next, I used `New-ZaraaOUStructure.ps1` to script out the new OU tree. Included if/elseif statements within the script to account for existing OU's from the previous project. For these existing OU's, write-output "Exists" for all existing OU if the script is ran to ensure no errors occur.
 
 Here is the newly created Zaraa Health, Inc. on-premises Active Directory domain tree.
 ![Directory Tree](docs/images/ADUC1.jpg)
@@ -62,3 +61,79 @@ Rejoiners are flagged for HR review.
 
 Trying some breaktesting. Created a second James Carter, who was automatically assigned jcarter2 and james.carter2@zaraainc.com.
 Leaving role blank generates an error message.
+
+# Phase 2: On-Prem Access Governance and Audit Reports
+This phase implements an audit script to run against AD, not Entra, because the things it checks live only in AD: the privileged groups, password flags, domain local security groups and the Disabled OU never sync to the cloud. Entra access reviews will be implemented in Phase 5 to build on this. In a production environment, this script could be scheduled to run periodically via scheduled task or gMSA.
+
+What am I auditing? These checks were selected based on standard FISMA audit criteria.
+
+|Check|What it flags|Severity|Rule it enforces
+|Elevated Privilege accounts|Any user in Domain Admins, Enterprise Admins, Schema Admins, Administrators, Account Operators, Backup Operators or Server Operators (including through nesting) whose account is outside Admin\Accounts|High|Admin rights only on separate EP accounts designated with adm-|
+|AGDLP violation|A user placed directly in a domain local group|High|Users get access only through role groups|
+|Password policy exception|Enabled accounts with password never expires or password not required|High (Medium in Service Accounts)|Every password expires, unless an exception is documented|
+|Role drift|Users in a role group the role map doesn’t grant them, missing a group it does, or with no role-map entry|Medium / Low|Access matches the role map|
+|Stale user|Enabled users with no logon in the last 90 days (or never, if created before that)|	|Medium|Unused accounts get disabled|
+|Leaver hygiene|Disabled accounts still in groups or outside the Disabled OU|Medium / Low|The leaver process ran fully|
+|Empty group|Groups under Groups with no members|Low|Every group has a purpose|
+|Stale computer|Enabled workstations with no logon in 90 days|Low|Retired devices get disabled|
+
+`Script-ZaraaAccessAudit.ps1` is a read-only audit script that checks Active Directory against the lab's own access rules and produces a CSV and HTML findings report.
+
+First let's try running the script with 3 mock audit findings: I will give IT specialist rhayes domain admin privileges "temporarily", add pharmacy tech tnguyen directly into the LabShare-Modify security group (recall that I implemented these permission-based security groups with the intent that role-based security groups will populate them and no users directly), and echen somehow obtained a password that doesn't expire because "user kept forgetting to change it".
+
+Here is the output of that audit:
+
+![Access Audit](docs/images/Screenshot.jpeg)
+
+These findings can be easily remediated of course:
+>Remove-ADGroupMember -Identity 'Domain Admins'   -Members rhayes  -Confirm:$false
+>Remove-ADGroupMember -Identity 'LabShare-Modify' -Members tnguyen -Confirm:$false
+>Set-ADUser -Identity echen -PasswordNeverExpires $false
+
+As you can see the built-in Administrator account shows up several times in this audit. This Admin account will always show up here flagged for elevated privilege access. This account serves as a glassbreak admin account, and, in addition to documenting this accepted risk, we can implement very complex password requirements, specify owners, sign-ins logged and reviewed, among other risk mitigation strategies.
+
+# Phase 3: Hardening, GPO and gMSA 
+
+I created a domain admin account that follows the naming conventions of my company. Since the built-in Admin account is emergency use only, I will be using ZARAAINC\adm-azaraa throughout the rest of this project.
+
+I also "implemented domain password and lockout policies based on DoD STIG-style standards: at least 14 characters, complexity on, expiry every 60 days, 24 passwords remembered, and lockout after 3 failures. 
+
+**Why STIG values and not NIST 800-63B?** NIST SP 800-63B says verifiers shall not force periodic password changes or require character-type composition rules, because both push users toward predictable patterns like `Spring2026!`. Instead it asks for longer passwords (15 or more characters when the password is the only factor), checks against lists of breached or common passwords, and MFA. Because later in this project we are seeking solutions for legacy AD FS systems migrating into the cloud, this lab uses the STIG values. In production, we may want to move toward a NIST 800-63B model, and a good starting place is incorporating Microsoft Entra Password Protection's custom banned-password list, since on-premises AD does not provide this capability and fits naturally once the domain is hybrid in the next phase.
+
+Next I configured two GPO's. An Audit Policy GPO linked to the Domain Controllers and Zaraa Health OUs, and a Workstation Security GPO linked to the Workstations OU.
+
+**Enabled settings within the Audit Policy GPO**
+|Category|Subcategory|Why|
+|Account Logon|Credential Validation|Bad passwords (4776)|
+|Account Logon|Kerberos Authentication Service|Logons and failures (4768, 4771)|
+|Account Management|User Account Management|Creates, resets, lockouts (4720, 4724, 4740)|
+|Account Management|Security Group Management|Group membership changes (4728, 4732)|
+|Logon/Logoff|Logon|Who logged on where (4624, 4625)|
+|Logon/Logoff|Account Lockout|Lockout source (4625 with lockout status)|
+|DS Access|Directory Service Changes|Before/after values on AD objects (5136)|
+|Policy Change|Audit Policy Change|Someone turning auditing off (4719)|
+
+**Enabled settings with the Workstation Security GPO**
+• Interactive logon: Machine inactivity limit = 900 seconds
+• Interactive logon: Message title with text = This system and its contents are CONFIDENTIAL and property of ZARAA HEALTH, INC.
+• User Rights Assignment > Deny log on locally = ZARAAINC\Domain Admins and Enterprise Admins
+
+Finally, creation of the gMSA account. Later in this project I will configure it to automatically run the audit script from phase 2.
+
+>> Add-KdsRootKey -EffectiveTime ((Get-Date).AddHours(-10))
+>>
+>> $base = (Get-ADDomain).DistinguishedName
+>> New-ADGroup -Name 'gmsa-audit-Hosts' -GroupScope DomainLocal -GroupCategory Security `
+>>   -Path "OU=Groups,OU=Admin,OU=Zaraa Health,$base" `
+>>   -Description 'Computers allowed to use gmsa-audit'
+>> Add-ADGroupMember 'gmsa-audit-Hosts' -Members (Get-ADComputer $env:COMPUTERNAME)
+>>
+>> New-ADServiceAccount -Name 'gmsa-audit' -DNSHostName 'gmsa-audit.zaraainc.local' `
+>>   -Path "OU=Service Accounts,OU=Zaraa Health,$base" `
+>>   -PrincipalsAllowedToRetrieveManagedPassword 'gmsa-audit-Hosts'
+>>
+>> Install-ADServiceAccount 'gmsa-audit'
+>> Test-ADServiceAccount 'gmsa-audit'   # True
+
+I removed the 10 hour waiting period for the KDS root key, and originally I specified my DC in the list of authorized computers to use this account. In production, however, this would be a security group, so I went back and created group gmsa-audit-hosts and added ZARAAINC-DC1 into it.
+
