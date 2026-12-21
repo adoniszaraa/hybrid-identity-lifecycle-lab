@@ -18,10 +18,10 @@ Zaraa Health, Inc. is a fictional healthcare organization. All names and data ar
 | 1 | Joiner, Mover, Leaver (JML) Automation | COMPLETE |
 | 2 | On-Prem Access Governance and Audit Reports | COMPLETE |
 | 3 | Hardening, GPO and gMSA | COMPLETE |
-| 4 | Hybrid Identity with Entra Connect Sync | In Progress |
-| 5 | Cloud Cccess Controls (Entra ID P2) | Planned |
+| 4 | Hybrid Identity with Entra Connect Sync | COMPLETE |
+| 5 | Cloud Access Controls | IN PROGRESS |
 | 6 | AD FS Federation and Migration to Cloud Authentication | Planned |
-| 7 | Troubleshooting & Monitoring
+| 7 | Troubleshooting & Monitoring | Planned |
 
 # Phase 0: Directory Foundation
 
@@ -184,5 +184,7 @@ As you can see, mconnor does not yet exist, mlopez is still in the supervisor gr
 ![After JML](docs/images/aftersync.jpg)
 
 After running the JML script and resyncing to the cloud, we can see that within Entra ID: Maria Lopez is no longer a member of the Lab-Supervisors group, Martin Connor exists and is in the Nursing-RNs group, and Emily Chen no longer exists. In the last line, you can see that her AD account has been moved to disabled users.
+
+# Phase 5: Cloud Access Controls
 
 //IN PROGRESS//
