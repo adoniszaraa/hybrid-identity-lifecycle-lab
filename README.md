@@ -171,3 +171,4 @@ Time to begin syncing. I will only be syncing OU's from Zaraa Health\Users, Grou
 
 Now that we have synced these OU's, it is time to test the JML process end to end. If everything is configured correctly, when the JML script moves a leaver to Disabled\Users, the account leaves sync scope, and Entra deletes the cloud user on the next sync.
 
+//IN PROGRESSS//
