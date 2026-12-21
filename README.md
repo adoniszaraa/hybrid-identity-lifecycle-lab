@@ -18,9 +18,10 @@ Zaraa Health, Inc. is a fictional healthcare organization. All names and data ar
 | 1 | Joiner, Mover, Leaver (JML) Automation | COMPLETE |
 | 2 | On-Prem Access Governance and Audit Reports | COMPLETE |
 | 3 | Hardening, GPO and gMSA | COMPLETE |
-| 4 | Hybrid identity with Entra Connect Sync | In Progress |
-| 5 | Cloud access controls (Entra ID P2) | Planned |
-| 6 | AD FS federation and migration to cloud authentication | Planned |
+| 4 | Hybrid Identity with Entra Connect Sync | In Progress |
+| 5 | Cloud Cccess Controls (Entra ID P2) | Planned |
+| 6 | AD FS Federation and Migration to Cloud Authentication | Planned |
+| 7 | Troubleshooting & Monitoring
 
 # Phase 0: Directory Foundation
 
@@ -160,4 +161,13 @@ I need to fix the UPNs for our on-prem users using script `Set-ZaraaUpnSuffix.ps
 
 On-prem users look ready for sync! As you can see, the adm-azaraa domain admin account stays `adm-azaraa@zaraainc.local` and that is on purpose. Admin accounts never sync to Entra.
 
-There is still a few more things I need to do before I can sync to the cloud. I need to take an inventory of existing cloud users.
+There is still a few more things I need to do before I can sync to the cloud. I need to take an inventory of existing cloud users which I exported to `user-inventory-before-sync.csv`. For security, I removed the admin accounts as well as my wife's guest account, which includes her real email address listed as email#EXT#@ZaraaInc.onmicrosoft.com
+
+![Inventory cloud users](docs/images/inventoryusers.jpg)
+
+Time to begin syncing. I will only be syncing OU's from Zaraa Health\Users, Groups, and Workstations. Additionally, I will enable password writeback for enabling SSPR later on.
+
+![OU filtering](docs/images/oufiltering.jpg)
+
+Now that we have synced these OU's, it is time to test the JML process end to end. If everything is configured correctly, when the JML script moves a leaver to Disabled\Users, the account leaves sync scope, and Entra deletes the cloud user on the next sync.
+
