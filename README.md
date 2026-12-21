@@ -1,8 +1,8 @@
 # Zaraa Health, Inc: A Hybrid Identity Lab
 
-Objective: I am automating joiner, mover and leaver processing with audit-ready access governance, built across both on-premises Active Directory and Microsoft Entra ID. 
+Objective: I am automating joiner, mover and leaver (JML) user processing with auditing and access governance, across both on-premises Active Directory and Microsoft Entra ID.
 
-The lab also walks through a real-world modernization path facing many legacy domain structures today: federating with AD FS, then migrating to cloud authentication with a staged rollout.
+The lab also walks through a problem facing many real-world organizations with legacy domain structures today: federating with AD FS, then migrating to cloud authentication.
 
 ## Lab environment
 - I am using Hyper-V (Windows Server 2022) to create on-premises AD domain `zaraainc.local`, the source of authority for identities
@@ -38,7 +38,7 @@ Here is the newly created Zaraa Health, Inc. on-premises Active Directory domain
 ![Directory Tree](docs/images/ADUC1.jpg)
 
 # Phase 1: Joiner, Mover, Leaver (JML) Automation
-I created a fictional export of HR data `config/hr-feed-.csv` as the source of truth for AD user accounts. `Script-ZaraaJML.ps1` matches each HR record to AD by EmployeeID and takes one action:
+I created a fictional export of HR data `config/hr-feed.csv` as the source of truth for AD user accounts. `Script-ZaraaJML.ps1` matches each HR record to AD by EmployeeID and takes one action:
 
 It creates new hires (joiners)
 
@@ -169,5 +169,20 @@ Time to begin syncing. I will only be syncing OU's from Zaraa Health\Users, Grou
 
 ![OU filtering](docs/images/oufiltering.jpg)
 
+And it looks successful!
+
+![Synced](docs/images/synced.png)
+
 Now that we have synced these OU's, it is time to test the JML process end to end. If everything is configured correctly, when the JML script moves a leaver to Disabled\Users, the account leaves sync scope, and Entra deletes the cloud user on the next sync.
 
+I will edit the `config/hr-feed.csv` to notionally represent personnel action output feed by the HR team of Zaraa Health. In this case, I edit the csv to show hiring a new nurse (Martin Connor), a lab supervisor stepped down from their role to take a job working as a technologist (Maria Lopez), and a member of the organization quit (Emily Chen).
+
+![Before JML](docs/images/beforesync.jpg)
+
+As you can see, mconnor does not yet exist, mlopez is still in the supervisor group, and echen is still a member of her groups. Now that the HR feed has been edited, I will run the JML script from Phase 1 `Script-ZaraaJML.ps1`
+
+![After JML](docs/images/aftersync.jpg)
+
+After running the JML script and resyncing to the cloud, we can see that within Entra ID: Maria Lopez is no longer a member of the Lab-Supervisors group, Martin Connor exists and is in the Nursing-RNs group, and Emily Chen no longer exists. In the last line, you can see that her AD account has been moved to disabled users.
+
+//IN PROGRESS//
