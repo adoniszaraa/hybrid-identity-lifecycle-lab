@@ -1,6 +1,8 @@
 # Zaraa Health, Inc: A Hybrid Identity Lab
 
+
 Objective: I am automating joiner, mover and leaver (JML) user processing with auditing and access governance, across both on-premises Active Directory and Microsoft Entra ID.
+
 
 The lab also walks through a problem facing many real-world organizations with legacy domain structures today: federating with AD FS, then migrating to cloud authentication.
 
@@ -175,6 +177,7 @@ And it looks successful!
 
 Now that we have synced these OU's, it is time to test the JML process end to end. If everything is configured correctly, when the JML script moves a leaver to Disabled\Users, the account leaves sync scope, and Entra deletes the cloud user on the next sync.
 
+<<<<<<< HEAD
 I will edit the `config/hr-feed.csv` to notionally represent personnel action output feed by the HR team of Zaraa Health. In this case, I edit the csv to show hiring a new nurse (Martin Connor), a lab supervisor stepped down from their role to take a job working as a technologist (Maria Lopez), and a member of the organization quit (Emily Chen).
 
 ![Before JML](docs/images/beforesync.jpg)
@@ -188,3 +191,4 @@ After running the JML script and resyncing to the cloud, we can see that within 
 # Phase 5: Cloud Access Controls
 
 //IN PROGRESS//
+
