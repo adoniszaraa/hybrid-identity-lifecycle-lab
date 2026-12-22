@@ -21,8 +21,8 @@ Zaraa Health, Inc. is a fictional healthcare organization. All names and data ar
 | 2 | On-Prem Access Governance and Audit Reports | COMPLETE |
 | 3 | Hardening, GPO and gMSA | COMPLETE |
 | 4 | Hybrid Identity with Entra Connect Sync | COMPLETE |
-| 5 | Cloud Access Controls | IN PROGRESS |
-| 6 | AD FS Federation and Migration to Cloud Authentication | Planned |
+| 5 | Cloud Access Controls | COMPLETE |
+| 6 | AD FS Federation and Migration to Cloud Authentication | IN PROGRESS |
 | 7 | Troubleshooting & Monitoring | Planned |
 
 # Phase 0: Directory Foundation
