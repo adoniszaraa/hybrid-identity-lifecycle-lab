@@ -212,4 +212,6 @@ From here, in a production environment, I would script out exporting logs for si
 
 # Phase 6: AD FS Federation and Migration to Cloud Authentication 
 
+This phase runs a migration that many large organizations are currently going through. I will federate zaraainc.com with AD FS on a new VM called ADFS01, so that Entra sends sign-ins for that domain back on-premises. Then I will move off AD FS the way Microsoft recommends: test cloud authentication on a pilot group with staged rollout, cut the whole domain over to password hash sync (PHS), and finally decommission AD FS.
+
 //IN PROGRESS//
