@@ -190,5 +190,26 @@ After running the JML script and resyncing to the cloud, we can see that within 
 
 # Phase 5: Cloud Access Controls
 
-//IN PROGRESS//
+Using Conditional Access within Entra, I have created access controls that require MFA for all admin roles, blocks legacy clients, requires MFA for risky sign-in, and compromised users are forced to reset passwords.
 
+![CA logins](docs/images/calogin.jpg)
+
+Here we have Maria and owner both log in before and after CA's were turned on.
+
+![Risky](docs/images/risky.jpg)
+
+![Risky2](docs/images/maria.jpg)
+
+Then I tried logging in as Maria after marking her account compromised. The CA policy caught the compromised user, and forced a password change. For a synced user, remediation means a secure password change, which only works because SSPR writeback sends the new password to AD, which we enabled within Connect Sync in the previous section of this project. Without writeback, a risky hybrid user would be stuck.
+
+What about Privileged Identity Management (PIM)?
+
+I made my cloud admin account eligible role Hybrid Identity Administrator, and confirmed I could approve the request from my owner account. 
+
+![PIM](docs/images/pim.jpg)
+
+From here, in a production environment, I would script out exporting logs for sign-in, audit, PIM resource audits, provisioning, and anything else for auditing via a Microsoft Graph powershell script.
+
+# Phase 6: AD FS Federation and Migration to Cloud Authentication 
+
+//IN PROGRESS//
