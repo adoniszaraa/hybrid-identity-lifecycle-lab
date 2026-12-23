@@ -22,8 +22,8 @@ Zaraa Health, Inc. is a fictional healthcare organization. All names and data ar
 | 3 | Hardening, GPO and gMSA | COMPLETE |
 | 4 | Hybrid Identity with Entra Connect Sync | COMPLETE |
 | 5 | Cloud Access Controls | COMPLETE |
-| 6 | AD FS Federation and Migration to Cloud Authentication | IN PROGRESS |
-| 7 | Troubleshooting & Monitoring | Planned |
+| 6 | AD FS Federation and Migration to Cloud Authentication | COMPLETED |
+| 7 | Troubleshooting & Monitoring | IN PROGRESS |
 
 # Phase 0: Directory Foundation
 
@@ -212,6 +212,70 @@ From here, in a production environment, I would script out exporting logs for si
 
 # Phase 6: AD FS Federation and Migration to Cloud Authentication 
 
+## Federating zaraainc.com
+
 This phase runs a migration that many large organizations are currently going through. I will federate `zaraainc.com` with AD FS on a new VM called ADFS01, so that Entra sends sign-ins for that domain back on-premises. Then I will move off AD FS the way Microsoft recommends: test cloud authentication on a pilot group with staged rollout, cut the whole domain over to password hash sync (PHS), and finally decommission AD FS.
+
+1. First I need to add a zone for `sts.zaraainc.com` on the DC.
+`sts.zaraainc.com` is the federation service name that I am using, and the address that users will get redirected to when they sign in. STS is *Security Token Service*, the role that AD FS plays: it checks the AD password and gives the user a signed token that Entra trusts in place of checking the password itself.
+>Add-DnsServerPrimaryZone -Name 'sts.zaraainc.com' -ReplicationScope Forest
+>Add-DnsServerResourceRecordA -ZoneName 'sts.zaraainc.com' -Name '@' -IPv4Address '10.10.10.30'
+>Resolve-DnsName sts.zaraainc.com
+
+2. Creating a TLS certificate
+Because I am not standing up a trusted certificate authority for the purpose of this lab, I will use the self-signed certificate `.cer` file I created on SYNC01.
+
+![Certificate creation](docs/images/cer.jpg)
+
+After that it was just a matter of publishing it to AD as a trusted root cert
+>certutil -dspublish -f C:\Certs\sts.zaraainc.com.cer RootCA
+
+And then importing it into Trusted Root CA on SYNC01 and ADFS01.
+
+3. Federate!
+
+![Managed](docs/images/managed.jpg)
+
+The process is fairly straightfoward. I ran Entra Connect Sync on SYNC01 again, and configured the ADFS Farm using the wizard.
+
+![Federated!](docs/images/federated.jpg)
+
+We've come so far and done so much for this moment. Finally, `zaraainc.com` is federated. But don't take my word for it, let's prove `zaraainc.com` is federated.
+
+![Forward](docs/images/forward.jpg)
+
+If I attempt to log into `myapps.microsoft.com` outside of the VM environment as `martin.connor@zaraainc.com`, then the browser now forwards my address to `sts.zaraainc.com`, which it cannot find. Inside the VM, Martin's account logs right in without issue.
+
+## Migrating off federation
+
+Before we can cutover, let's test cloud authentication with a staged rollout. Then, I'll cutover the domain, and decommission AD FS.
+
+1. Create a pilot test group
+
+I created a cloud security group in Entra called `CloudAuth` and placed Sarah Miller inside of it. Then from Entra > Connect Sync, I turned on Password Hash Sync and included that group in the Managed Groups for it.
+
+![PHS](docs/images/staged.jpg)
+
+Now when I attempt to log into `myapps.microsoft.com` as Sarah Miller outside of the VM environment, sign-in succeeds because her PHS hash is checked instead of being redirected to `sts.zaraainc.com`. In the sign-in logs, Sarah's sign-in no longer shows AD FS as the toker issuer, but for mconnor it does.
+
+This point might initally seem like a successful end to the project. After all, now pilot users can sign in from inside and outside the private network. Also, CA policies still apply to those users. But SSPR writeback doesn't work through Connect Sync for staged users, so admins have to reset their passwords. And if a pilot user leaves the organization, they need to be manually switched back to AD FS. The whole point of the pilot is to cut over the entire domain and end AD FS.
+
+In a real organization, you'd grow the pilot in waves until the success criteria hold true. Then you'd cut over everyone else all at once.
+
+2.  Cut over 
+
+Back on SYNC01, I ran the wizard again and selected Password Hash Syncronization. 
+
+![Managed again](docs/images/mana.jpg)
+
+Martin Connor can log back into the cloud outside of the private network, with no redirect to `sts.zaraainc.com`.
+
+![Martin](docs/images/martin.jpg)
+
+I deleted the `CloudAuth` security group, and turned PHS Off in Entra > Connect Sync. On DC1, I deleted the gMSA account that was automatically created during ADFS, removed ADFS01 from the domain, removed the certificate from my servers, and shutdown and deleted the ADFS01 VM.
+
+`zaraainc.com` has officially migrated off federation.
+
+# Phase 7: Troubleshooting & Monitoring 
 
 //IN PROGRESS//
