@@ -23,7 +23,7 @@ Zaraa Health, Inc. is a fictional healthcare organization. All names and data ar
 | 4 | Hybrid Identity with Entra Connect Sync | COMPLETE |
 | 5 | Cloud Access Controls | COMPLETE |
 | 6 | AD FS Federation and Migration to Cloud Authentication | COMPLETE |
-| 7 | Troubleshooting & Monitoring | IN PROGRESS |
+
 
 # Phase 0: Directory Foundation
 
@@ -125,7 +125,7 @@ Next I configured two GPO's. An Audit Policy GPO linked to the Domain Controller
 • Interactive logon: Message title with text = This system and its contents are CONFIDENTIAL and property of ZARAA HEALTH, INC.
 • User Rights Assignment > Deny log on locally = ZARAAINC\Domain Admins and Enterprise Admins
 
-Finally, creation of the gMSA account. Later in this project I will configure it to automatically run the audit script from phase 2.
+Finally, creation of the gMSA account to automate running the audit script.
 
 > Add-KdsRootKey -EffectiveTime ((Get-Date).AddHours(-10))
 >
@@ -150,6 +150,8 @@ Finally, creation of the gMSA account. Later in this project I will configure it
 > Test-ADServiceAccount 'gmsa-audit'   # True
 
 I removed the 10 hour waiting period for the KDS root key, and originally I specified my DC in the list of authorized computers to use this account. In production, however, this would be a security group, so I went back and created group gmsa-audit-hosts and added ZARAAINC-DC1 into it.
+
+We will run the audit script weekly. First by enabling *Log on as a batch job* in the GPO for `ZARAAINC\gmsa-audit$`, then configuring a new scheduled task to run every Monday. Using `-LogonType Password` with a gMSA tells Task Scheduler to fetch the password from AD itself. 
 
 # Phase 4: Hybrid identity with Entra Connect Sync
 This phase connects the on-premises domain to the Entra ID tenant. AD stays the source of authority. When I am completed with this phase, my aim is so the JML script from Phase 1 still automatically creates, moves and disables accounts, and Entra Connect Sync (Cloud Sync is not compatible with AD FS) carries those changes to the cloud every 30 minutes. Users sign in to Microsoft 365 and Entra with their AD password through password hash sync (PHS)
@@ -244,7 +246,7 @@ We've come so far and done so much for this moment. Finally, `zaraainc.com` is f
 
 ![Forward](docs/images/forward.jpg)
 
-If I attempt to log into `myapps.microsoft.com` outside of the VM environment as `martin.connor@zaraainc.com`, then the browser now forwards my address to `sts.zaraainc.com`, which it cannot find. Inside the VM, Martin's account logs right in without issue.
+If I attempt to log into `myapps.microsoft.com` outside of the VM environment as `martin.connor@zaraainc.com`, then the browser now forwards my address to `sts.zaraainc.com`, which it cannot find. Inside the VM, symbolizing the organization's private network, Martin's account logs right into the cloud and enterprise applications without issue.
 
 ## Migrating off federation
 
@@ -276,6 +278,12 @@ I deleted the `CloudAuth` security group, and turned PHS Off in Entra > Connect 
 
 `zaraainc.com` has officially migrated off federation.
 
-# Phase 7: Troubleshooting & Monitoring 
+#
 
-//IN PROGRESS//
+## Closing
+
+This lab follows an identity through its full lifecycle: from an HR record to an Active Directory account to a protected sign-in in Entra ID. 
+
+Building it meant working through the same tradeoffs a production team faces: least privilege against convenience, automation against control, and federation against simpler cloud authentication. Some of the best lessons came from things I broke, like a password policy blocking a risk-based reset until I traced it back to the minimum password age. 
+
+Thank you for reading. I learned a lot building this, and I would love to hear how you would have approached it. Feedback and questions are welcome.
