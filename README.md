@@ -221,7 +221,9 @@ This phase runs a migration that many large organizations are currently going th
 1. First I need to add a zone for `sts.zaraainc.com` on the DC.
 `sts.zaraainc.com` is the federation service name that I am using, and the address that users will get redirected to when they sign in. STS is *Security Token Service*, the role that AD FS plays: it checks the AD password and gives the user a signed token that Entra trusts in place of checking the password itself.
 >Add-DnsServerPrimaryZone -Name 'sts.zaraainc.com' -ReplicationScope Forest
+>
 >Add-DnsServerResourceRecordA -ZoneName 'sts.zaraainc.com' -Name '@' -IPv4Address '10.10.10.30'
+>
 >Resolve-DnsName sts.zaraainc.com
 
 2. Creating a TLS certificate
@@ -230,6 +232,7 @@ Because I am not standing up a trusted certificate authority for the purpose of 
 ![Certificate creation](docs/images/cer.jpg)
 
 After that it was just a matter of publishing it to AD as a trusted root cert
+
 >certutil -dspublish -f C:\Certs\sts.zaraainc.com.cer RootCA
 
 And then importing it into Trusted Root CA on SYNC01 and ADFS01.
