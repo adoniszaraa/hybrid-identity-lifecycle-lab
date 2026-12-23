@@ -165,7 +165,7 @@ I need to fix the UPNs for our on-prem users using script `Set-ZaraaUpnSuffix.ps
 
 On-prem users look ready for sync! As you can see, the adm-azaraa domain admin account stays `adm-azaraa@zaraainc.local` and that is on purpose. Admin accounts never sync to Entra.
 
-There is still a few more things I need to do before I can sync to the cloud. I need to take an inventory of existing cloud users which I exported to `user-inventory-before-sync.csv`. For security, I removed the admin accounts as well as my wife's guest account, which includes her real email address listed as email#EXT#@ZaraaInc.onmicrosoft.com
+There is still a few more things I need to do before I can sync to the cloud. I need to take an inventory of existing cloud users which I exported to `user-inventory-before-sync.csv`. For security, I removed the admin accounts, which includes her real email address listed as email#EXT#@ZaraaInc.onmicrosoft.com
 
 ![Inventory cloud users](docs/images/inventoryusers.jpg)
 
