@@ -34,9 +34,10 @@ First, I had UPN suffix zaraainc.onmicrosoft.com still set from my study lab env
 
 ![Create OU](docs/images/whatif.jpg)
 
-Next, I used `New-ZaraaOUStructure.ps1` to script out the new OU tree. Included if/elseif statements within the script to account for existing OU's from the previous project. For these existing OU's, write-output "Exists" for all existing OU if the script is ran to ensure no errors occur.
+Next, I used `New-ZaraaOUStructure.ps1` to script out the new OU tree. The script uses if/elseif statements to account for OUs that already exist from the previous project. For each existing OU it writes "Exists" instead of trying to create it again, so it can be rerun without errors.
 
-Here is the newly created Zaraa Health, Inc. on-premises Active Directory domain tree.
+Here is the newly created Zaraa Health, Inc. on-premises Active Directory domain tree. Both screenshots were taken when the OU for domain local groups was still named `Resource`. The scripts now create and use `Domain Local`.
+
 ![Directory Tree](docs/images/ADUC1.jpg)
 
 # Phase 1: Joiner, Mover, Leaver (JML) Automation
@@ -48,7 +49,7 @@ It updates roles and location changes (movers)
 
 Or it disables terminated staff (leavers)
 
-So accounts that already match the HR data in the feed file are left alone, the script is safe to run everyday! Each run supports `-WhatIf`, and exports to a CSV log file. Additionally, leavers produce a logfile that saves their groups before removal, so if the termination is reversed, access can be regranted. However, each of these reversed terminations is flagged for HR review before permissions are granted.
+So accounts that already match the HR data in the feed file are left alone, the script is safe to run every day! Each run supports `-WhatIf`, and exports to a CSV log file. Additionally, leavers produce a log file that saves their groups before removal, so if the termination is reversed, access can be regranted. However, each of these reversed terminations is flagged for HR review before permissions are granted.
 
 Following principles of least privilege, I used the **AGDLP** Access model. So, users are placed into security groups based on role (e.g. `Lab-Supervisors`), role security groups are nested in domain local security groups based on permissions (e.g. `LabShare-Modify`), and only these domain local groups are granted permissions, so no user is ever assigned access directly.
 
@@ -83,7 +84,7 @@ What am I auditing? These checks were selected based on standard FISMA audit cri
 
 `Script-ZaraaAccessAudit.ps1` is a read-only audit script that checks Active Directory against the lab's own access rules and produces a CSV and HTML findings report.
 
-First let's try running the script with 3 mock audit findings: I gave IT specialist rhayes domain admin privileges "temporarily", add pharmacy tech tnguyen directly into the LabShare-Modify security group (recall that I implemented these permission-based security groups with the intent that role-based security groups will populate them and no users directly), and echen somehow obtained a password that doesn't expire because "user kept forgetting to change it".
+First let's try running the script with 3 mock audit findings: I gave IT specialist rhayes domain admin privileges "temporarily", added pharmacy tech tnguyen directly into the LabShare-Modify security group (recall that I implemented these permission-based security groups with the intent that role-based security groups will populate them and no users directly), and echen somehow obtained a password that doesn't expire because "user kept forgetting to change it".
 
 Here is the output of that audit:
 
@@ -96,17 +97,17 @@ These findings can be easily remediated of course:
 >
 >Set-ADUser -Identity echen -PasswordNeverExpires $false
 
-As you can see the built-in Administrator account shows up several times in this audit. This Admin account will always show up here flagged for elevated privilege access. This account serves as a glassbreak admin account, and, in addition to documenting this accepted risk, we can implement very complex password requirements, specify owners, sign-ins logged and reviewed, among other risk mitigation strategies.
+As you can see, the built-in Administrator account shows up several times in this audit. This Admin account will always show up here flagged for elevated privilege access. This account serves as a break-glass admin account, and, in addition to documenting this accepted risk, we can implement very complex password requirements, specify owners, sign-ins logged and reviewed, among other risk mitigation strategies.
 
 # Phase 3: Hardening, GPO and gMSA 
 
 I created a domain admin account that follows the naming conventions of my company. Since the built-in Admin account is emergency use only, I used ZARAAINC\adm-azaraa throughout the rest of this project.
 
-I also "implemented domain password and lockout policies based on DoD STIG-style standards: at least 14 characters, complexity on, expiry every 60 days, 24 passwords remembered, and lockout after 3 failures. 
+I also implemented domain password and lockout policies based on DoD STIG-style standards: at least 14 characters, complexity on, expiry every 60 days, 24 passwords remembered, and lockout after 3 failures. 
 
 **Why STIG values and not NIST 800-63B?** NIST SP 800-63B says verifiers shall not force periodic password changes or require character-type composition rules, because both push users toward predictable patterns like `Spring2026!`. Instead it asks for longer passwords (15 or more characters when the password is the only factor), checks against lists of breached or common passwords, and MFA. Because later in this project we are seeking solutions for legacy AD FS systems migrating into the cloud, this lab uses the STIG values. In production, we may want to move toward a NIST 800-63B model, and a good starting place is incorporating Microsoft Entra Password Protection's custom banned-password list, since on-premises AD does not provide this capability and fits naturally once the domain is hybrid in the next phase.
 
-Next I configured two GPO's. An Audit Policy GPO linked to the Domain Controllers and Zaraa Health OUs, and a Workstation Security GPO linked to the Workstations OU.
+Next I configured two GPOs: an Audit Policy GPO linked to the Domain Controllers and Zaraa Health OUs, and a Workstation Security GPO linked to the Workstations OU.
 
 **Enabled settings within the Audit Policy GPO**
 | Category | Subcategory | Why |
@@ -120,10 +121,11 @@ Next I configured two GPO's. An Audit Policy GPO linked to the Domain Controller
 | DS Access | Directory Service Changes | Before/after values on AD objects (5136) |
 | Policy Change | Audit Policy Change | Someone turning auditing off (4719) |
 
-**Enabled settings with the Workstation Security GPO**
-• Interactive logon: Machine inactivity limit = 900 seconds
-• Interactive logon: Message title with text = This system and its contents are CONFIDENTIAL and property of ZARAA HEALTH, INC.
-• User Rights Assignment > Deny log on locally = ZARAAINC\Domain Admins and Enterprise Admins
+**Enabled settings within the Workstation Security GPO**
+
+- Interactive logon: Machine inactivity limit = 900 seconds
+- Interactive logon: Message title with text = This system and its contents are CONFIDENTIAL and property of ZARAA HEALTH, INC.
+- User Rights Assignment > Deny log on locally = ZARAAINC\Domain Admins and Enterprise Admins
 
 Finally, creation of the gMSA account to automate running the audit script.
 
@@ -154,7 +156,7 @@ I removed the 10 hour waiting period for the KDS root key, and originally I spec
 I set up the audit script to run weekly. First by enabling *Log on as a batch job* in the GPO for `ZARAAINC\gmsa-audit$`, then configuring a new scheduled task to run every Monday. Using `-LogonType Password` with a gMSA tells Task Scheduler to fetch the password from AD itself. 
 
 # Phase 4: Hybrid identity with Entra Connect Sync
-This phase connects the on-premises domain to the Entra ID tenant. AD stays the source of authority. When I am completed with this phase, my aim is so the JML script from Phase 1 still automatically creates, moves and disables accounts, and Entra Connect Sync (only Connect Sync can set up AD FS) carries those changes to the cloud every 30 minutes. Users sign in to Microsoft 365 and Entra with their AD password through password hash sync (PHS)
+This phase connects the on-premises domain to the Entra ID tenant. AD stays the source of authority. My aim for this phase is that the JML script from Phase 1 still automatically creates, moves and disables accounts, while Entra Connect Sync (only Connect Sync can set up AD FS) carries those changes to the cloud every 30 minutes. Users sign in to Microsoft 365 and Entra with their AD password through password hash sync (PHS).
 
 First I verify the domain `zaraainc.com` within Entra ID.
 ![Verified!](docs/images/domainverify.jpg)
@@ -165,11 +167,11 @@ I need to fix the UPNs for our on-prem users using script `Set-ZaraaUpnSuffix.ps
 
 On-prem users look ready for sync! As you can see, the adm-azaraa domain admin account stays `adm-azaraa@zaraainc.local` and that is on purpose. Admin accounts never sync to Entra.
 
-There is still a few more things I need to do before I can sync to the cloud. I need to take an inventory of existing cloud users which I exported to `user-inventory-before-sync.csv`. For security, I removed the admin accounts as well as my wife's guest account, which includes her real email address listed as email#EXT#@ZaraaInc.onmicrosoft.com
+There are still a few more things I need to do before I can sync to the cloud. I need to take an inventory of existing cloud users which I exported to `user-inventory-before-sync.csv`. For privacy, the published file leaves out the admin and guest accounts, and the remaining account names are replaced with placeholders.
 
 ![Inventory cloud users](docs/images/inventoryusers.jpg)
 
-Time to begin syncing. I only synced OU's from Zaraa Health\Users, Groups, and Workstations. Additionally, I will enable password writeback for enabling SSPR later on.
+Time to begin syncing. I only synced the OUs Zaraa Health\Users, Groups, and Workstations. Additionally, I will enable password writeback for enabling SSPR later on.
 
 ![OU filtering](docs/images/oufiltering.jpg)
 
@@ -177,7 +179,7 @@ And it looks successful!
 
 ![Synced](docs/images/synced.png)
 
-Now that we have synced these OU's, it is time to test the JML process end to end. If everything is configured correctly, when the JML script moves a leaver to Disabled\Users, the account leaves sync scope, and Entra deletes the cloud user on the next sync.
+Now that we have synced these OUs, it is time to test the JML process end to end. If everything is configured correctly, when the JML script moves a leaver to Disabled\Users, the account leaves sync scope, and Entra deletes the cloud user on the next sync.
 
 
 I edited the `config/hr-feed.csv` to notionally represent personnel action output feed by the HR team of Zaraa Health. In this case, I edit the csv to show hiring a new nurse (Martin Connor), a lab supervisor stepped down from their role to take a job working as a technologist (Maria Lopez), and a member of the organization quit (Emily Chen).
@@ -192,11 +194,11 @@ After running the JML script and resyncing to the cloud, we can see that within 
 
 # Phase 5: Cloud Access Controls
 
-Using Conditional Access within Entra, I have created access controls that require MFA for all admin roles, blocks legacy clients, requires MFA for risky sign-in, and compromised users are forced to reset passwords.
+Using Conditional Access within Entra, I have created access controls that require MFA for all admin roles, block legacy clients, require MFA for risky sign-ins, and force compromised users to reset their passwords.
 
 ![CA logins](docs/images/calogin.jpg)
 
-Here we have Maria and owner both log in before and after CA's were turned on.
+Here Maria and the owner account both log in before and after the CA policies were turned on.
 
 ![Risky](docs/images/risky.jpg)
 
@@ -206,11 +208,11 @@ Then I tried logging in as Maria after marking her account compromised. The CA p
 
 What about Privileged Identity Management (PIM)?
 
-I made my cloud admin account eligible role Hybrid Identity Administrator, and confirmed I could approve the request from my owner account. 
+I made my cloud admin account eligible for the Hybrid Identity Administrator role, and confirmed I could approve the request from my owner account. 
 
 ![PIM](docs/images/pim.jpg)
 
-From here, in a production environment, I would script out exporting logs for sign-in, audit, PIM resource audits, provisioning, and anything else for auditing via a Microsoft Graph powershell script.
+From here, in a production environment, I would script out exporting logs for sign-in, audit, PIM resource audits, provisioning, and anything else for auditing via a Microsoft Graph PowerShell script.
 
 # Phase 6: AD FS Federation and Migration to Cloud Authentication 
 
@@ -241,7 +243,7 @@ And then importing it into Trusted Root CA on SYNC01 and ADFS01.
 
 ![Managed](docs/images/managed.jpg)
 
-The process is fairly straightfoward. I ran Entra Connect Sync on SYNC01 again, and configured the ADFS Farm using the wizard.
+The process is fairly straightforward. I ran Entra Connect Sync on SYNC01 again, and configured the ADFS Farm using the wizard.
 
 ![Federated!](docs/images/federated.jpg)
 
@@ -253,7 +255,7 @@ If I attempt to log into `myapps.microsoft.com` outside of the VM environment as
 
 ## Migrating off federation
 
-Before we can cutover, let's test cloud authentication with a staged rollout. Then, I'll cutover the domain, and decommission AD FS.
+Before we can cut over, let's test cloud authentication with a staged rollout. Then, I'll cut over the domain and decommission AD FS.
 
 1. Create a pilot test group
 
@@ -261,15 +263,15 @@ I created a cloud security group in Entra called `CloudAuth` and placed Sarah Mi
 
 ![PHS](docs/images/staged.jpg)
 
-Now when I attempt to log into `myapps.microsoft.com` as Sarah Miller outside of the VM environment, sign-in succeeds because her PHS hash is checked instead of being redirected to `sts.zaraainc.com`. In the sign-in logs, Sarah's sign-in no longer shows AD FS as the toker issuer, but for mconnor it does.
+Now when I attempt to log into `myapps.microsoft.com` as Sarah Miller outside of the VM environment, sign-in succeeds because her PHS hash is checked instead of being redirected to `sts.zaraainc.com`. In the sign-in logs, Sarah's sign-in no longer shows AD FS as the token issuer, but for mconnor it does.
 
-This point might initally seem like a successful end to the project. After all, now pilot users can sign in from inside and outside the private network. Also, CA policies still apply to those users. But SSPR writeback doesn't work through Connect Sync for staged users, so admins have to reset their passwords. And if a pilot user leaves the organization, they need to be manually switched back to AD FS. The whole point of the pilot is to cut over the entire domain and end AD FS.
+This point might initially seem like a successful end to the project. After all, now pilot users can sign in from inside and outside the private network. Also, CA policies still apply to those users. But SSPR writeback doesn't work through Connect Sync for staged users, so admins have to reset their passwords. And if a pilot user leaves the organization, they need to be manually switched back to AD FS. The whole point of the pilot is to cut over the entire domain and end AD FS.
 
 In a real organization, you'd grow the pilot in waves until the success criteria hold true. Then you'd cut over everyone else all at once.
 
 2.  Cut over 
 
-Back on SYNC01, I ran the wizard again and selected Password Hash Syncronization. 
+Back on SYNC01, I ran the wizard again and selected Password Hash Synchronization. 
 
 ![Managed again](docs/images/mana.jpg)
 
@@ -277,7 +279,7 @@ Martin Connor can log back into the cloud outside of the private network, with n
 
 ![Martin](docs/images/martin.jpg)
 
-I deleted the `CloudAuth` security group, and turned Staged Rollout Off in Entra > Connect Sync. On DC1, I deleted the gMSA account that was automatically created during ADFS, removed ADFS01 from the domain, removed the certificate from my servers, and shutdown and deleted the ADFS01 VM.
+I deleted the `CloudAuth` security group, and turned Staged Rollout Off in Entra > Connect Sync. On DC1, I deleted the gMSA account that was automatically created during ADFS, removed ADFS01 from the domain, removed the certificate from my servers, and shut down and deleted the ADFS01 VM.
 
 `zaraainc.com` has officially migrated off federation.
 

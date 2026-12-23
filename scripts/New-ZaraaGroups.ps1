@@ -17,7 +17,7 @@ foreach ($name in $roleGroups) {
     }
     elseif ($PSCmdlet.ShouldProcess($name, 'Create global security group')) {
         New-ADGroup -Name $name -SamAccountName $name -GroupScope Global -GroupCategory Security `
-            -Path $roleOU -Description 'Role group. Members are users, managed by Invoke-ZaraaJML.'
+            -Path $roleOU -Description 'Role group. Members are users, managed by Script-ZaraaJML.ps1.'
         Write-Output "Created: $name"
     }
 }

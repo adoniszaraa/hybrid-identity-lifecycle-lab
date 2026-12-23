@@ -131,7 +131,7 @@ foreach ($row in Import-Csv $HRFeedPath) {
 
             Disable-ADAccount -Identity $user
             foreach ($g in $allGroups) { Remove-ADGroupMember -Identity $g -Members $user.SamAccountName -Confirm:$false }
-            Set-ADUser -Identity $user -Description "Disabled $(Get-Date -Format yyyy-MM-dd) by Invoke-ZaraaJML (HR termination)"
+            Set-ADUser -Identity $user -Description "Disabled $(Get-Date -Format yyyy-MM-dd) by Script-ZaraaJML.ps1 (HR termination)"
             Set-ADUser -Identity $user -Clear manager
             Move-ADObject -Identity $user.DistinguishedName -TargetPath $disabledOU
         }

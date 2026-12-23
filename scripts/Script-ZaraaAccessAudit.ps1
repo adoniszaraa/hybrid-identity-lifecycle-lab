@@ -1,7 +1,7 @@
 <#
-Note: Script is read-only: changes nothing in AD. Safe to run everyday.
+Note: Script is read-only: changes nothing in AD. Safe to run every day.
 .Examples:
-    .\Script-ZaraaAccessAudit.ps
+    .\Script-ZaraaAccessAudit.ps1
     .\Script-ZaraaAccessAudit.ps1 -StaleDays 0    # lab demo: treat never-used accounts as stale
 #>
 [CmdletBinding()]
@@ -95,7 +95,7 @@ foreach ($user in $activeUsers) {
     }
     foreach ($g in $missing) {
         Add-Finding 'Role drift' 'Low' $user.SamAccountName "Missing $g, which the role map requires" `
-            'Re-run Invoke-ZaraaJML.ps1, or add the membership'
+            'Re-run Script-ZaraaJML.ps1, or add the membership'
     }
     foreach ($g in $direct) {
         Add-Finding 'AGDLP violation' 'High' $user.SamAccountName "Direct member of domain local group $($g.Name)" `

@@ -24,7 +24,7 @@ $ouPaths = @(
     'Zaraa Health/Users/Riverside Clinic/Front Desk'
     'Zaraa Health/Groups'
     'Zaraa Health/Groups/Role'
-    'Zaraa Health/Groups/Resource'
+    'Zaraa Health/Groups/Domain Local'
     'Zaraa Health/Service Accounts'
     'Zaraa Health/Workstations'
     'Zaraa Health/Workstations/Main Campus'
