@@ -9,7 +9,7 @@ The lab also walks through a problem facing many real-world organizations with l
 ## Lab environment
 - I am using Hyper-V (Windows Server 2022) to create on-premises AD domain `zaraainc.local`, the source of authority for identities
 - I am using a P2 trial license of Microsoft Entra ID tenant with custom domain `zaraainc.com`, connected through Entra Connect Sync
-- I will set up AD FS federation, but then later show how to retire it in favor of Password Hash Sync
+- I set up AD FS federation, but then later show how to retire it in favor of Password Hash Sync
 
 #
 Zaraa Health, Inc. is a fictional healthcare organization. All names and data are fictional.
@@ -27,7 +27,7 @@ Zaraa Health, Inc. is a fictional healthcare organization. All names and data ar
 
 # Phase 0: Directory Foundation
 
-In this phase, I created the on-premises AD directory foundation for Zaraa Health, Inc. In my home lab, I used Hyper-V and Microsoft Windows Server 2022 to create an Active Directory domain. I used Server Manager to install AD DS and promote this VM ZARAA-DC1 to Domain Controller. I used this AD environment in my recent studying for the SC-300 certification, so here is some cleanup that I needed to script out!
+In this phase, I created the on-premises AD directory foundation for Zaraa Health, Inc. In my home lab, I used Hyper-V and Microsoft Windows Server 2022 to create an Active Directory domain. I used Server Manager to install AD DS and promote this VM ZARAAINC-DC1 to Domain Controller. I used this AD environment in my recent studying for the SC-300 certification, so here is some cleanup that I needed to script out!
 
 ![UPN Cleanup](docs/images/UPN-Cleanup.jpg)
 First, I had UPN suffix zaraainc.onmicrosoft.com still set from my study lab environment. Because I am reusing this VM for this project, I need to identify users with the suffix, replace the UPN with my newly registered domain zaraainc.com and remove the old domain.
@@ -66,7 +66,7 @@ Trying some breaktesting. Created a second James Carter, who was automatically a
 Leaving role blank generates an error message.
 
 # Phase 2: On-Prem Access Governance and Audit Reports
-This phase implements an audit script to run against AD, not Entra, because the things it checks live only in AD: the privileged groups, password flags, domain local security groups and the Disabled OU never sync to the cloud. Entra access reviews will be implemented in Phase 5 to build on this. In a production environment, this script could be scheduled to run periodically via scheduled task or gMSA.
+This phase implements an audit script to run against AD, not Entra, because the things it checks live only in AD: the privileged groups, password flags, domain local security groups and the Disabled OU never sync to the cloud. In a production environment, this script could be scheduled to run periodically via scheduled task or gMSA.
 
 What am I auditing? These checks were selected based on standard FISMA audit criteria.
 
@@ -83,7 +83,7 @@ What am I auditing? These checks were selected based on standard FISMA audit cri
 
 `Script-ZaraaAccessAudit.ps1` is a read-only audit script that checks Active Directory against the lab's own access rules and produces a CSV and HTML findings report.
 
-First let's try running the script with 3 mock audit findings: I will give IT specialist rhayes domain admin privileges "temporarily", add pharmacy tech tnguyen directly into the LabShare-Modify security group (recall that I implemented these permission-based security groups with the intent that role-based security groups will populate them and no users directly), and echen somehow obtained a password that doesn't expire because "user kept forgetting to change it".
+First let's try running the script with 3 mock audit findings: I gave IT specialist rhayes domain admin privileges "temporarily", add pharmacy tech tnguyen directly into the LabShare-Modify security group (recall that I implemented these permission-based security groups with the intent that role-based security groups will populate them and no users directly), and echen somehow obtained a password that doesn't expire because "user kept forgetting to change it".
 
 Here is the output of that audit:
 
@@ -100,7 +100,7 @@ As you can see the built-in Administrator account shows up several times in this
 
 # Phase 3: Hardening, GPO and gMSA 
 
-I created a domain admin account that follows the naming conventions of my company. Since the built-in Admin account is emergency use only, I will be using ZARAAINC\adm-azaraa throughout the rest of this project.
+I created a domain admin account that follows the naming conventions of my company. Since the built-in Admin account is emergency use only, I used ZARAAINC\adm-azaraa throughout the rest of this project.
 
 I also "implemented domain password and lockout policies based on DoD STIG-style standards: at least 14 characters, complexity on, expiry every 60 days, 24 passwords remembered, and lockout after 3 failures. 
 
@@ -151,10 +151,10 @@ Finally, creation of the gMSA account to automate running the audit script.
 
 I removed the 10 hour waiting period for the KDS root key, and originally I specified my DC in the list of authorized computers to use this account. In production, however, this would be a security group, so I went back and created group gmsa-audit-hosts and added ZARAAINC-DC1 into it.
 
-We will run the audit script weekly. First by enabling *Log on as a batch job* in the GPO for `ZARAAINC\gmsa-audit$`, then configuring a new scheduled task to run every Monday. Using `-LogonType Password` with a gMSA tells Task Scheduler to fetch the password from AD itself. 
+I set up the audit script to run weekly. First by enabling *Log on as a batch job* in the GPO for `ZARAAINC\gmsa-audit$`, then configuring a new scheduled task to run every Monday. Using `-LogonType Password` with a gMSA tells Task Scheduler to fetch the password from AD itself. 
 
 # Phase 4: Hybrid identity with Entra Connect Sync
-This phase connects the on-premises domain to the Entra ID tenant. AD stays the source of authority. When I am completed with this phase, my aim is so the JML script from Phase 1 still automatically creates, moves and disables accounts, and Entra Connect Sync (Cloud Sync is not compatible with AD FS) carries those changes to the cloud every 30 minutes. Users sign in to Microsoft 365 and Entra with their AD password through password hash sync (PHS)
+This phase connects the on-premises domain to the Entra ID tenant. AD stays the source of authority. When I am completed with this phase, my aim is so the JML script from Phase 1 still automatically creates, moves and disables accounts, and Entra Connect Sync (only Connect Sync can set up AD FS) carries those changes to the cloud every 30 minutes. Users sign in to Microsoft 365 and Entra with their AD password through password hash sync (PHS)
 
 First I verify the domain `zaraainc.com` within Entra ID.
 ![Verified!](docs/images/domainverify.jpg)
@@ -169,7 +169,7 @@ There is still a few more things I need to do before I can sync to the cloud. I 
 
 ![Inventory cloud users](docs/images/inventoryusers.jpg)
 
-Time to begin syncing. I will only be syncing OU's from Zaraa Health\Users, Groups, and Workstations. Additionally, I will enable password writeback for enabling SSPR later on.
+Time to begin syncing. I only synced OU's from Zaraa Health\Users, Groups, and Workstations. Additionally, I will enable password writeback for enabling SSPR later on.
 
 ![OU filtering](docs/images/oufiltering.jpg)
 
@@ -180,11 +180,11 @@ And it looks successful!
 Now that we have synced these OU's, it is time to test the JML process end to end. If everything is configured correctly, when the JML script moves a leaver to Disabled\Users, the account leaves sync scope, and Entra deletes the cloud user on the next sync.
 
 
-I will edit the `config/hr-feed.csv` to notionally represent personnel action output feed by the HR team of Zaraa Health. In this case, I edit the csv to show hiring a new nurse (Martin Connor), a lab supervisor stepped down from their role to take a job working as a technologist (Maria Lopez), and a member of the organization quit (Emily Chen).
+I edited the `config/hr-feed.csv` to notionally represent personnel action output feed by the HR team of Zaraa Health. In this case, I edit the csv to show hiring a new nurse (Martin Connor), a lab supervisor stepped down from their role to take a job working as a technologist (Maria Lopez), and a member of the organization quit (Emily Chen).
 
 ![Before JML](docs/images/beforesync.jpg)
 
-As you can see, mconnor does not yet exist, mlopez is still in the supervisor group, and echen is still a member of her groups. Now that the HR feed has been edited, I will run the JML script from Phase 1 `Script-ZaraaJML.ps1`
+As you can see, mconnor does not yet exist, mlopez is still in the supervisor group, and echen is still a member of her groups. Now that the HR feed has been edited, I ran the JML script from Phase 1 `Script-ZaraaJML.ps1`
 
 ![After JML](docs/images/aftersync.jpg)
 
@@ -216,7 +216,7 @@ From here, in a production environment, I would script out exporting logs for si
 
 ## Federating zaraainc.com
 
-This phase runs a migration that many large organizations are currently going through. I will federate `zaraainc.com` with AD FS on a new VM called ADFS01, so that Entra sends sign-ins for that domain back on-premises. Then I will move off AD FS the way Microsoft recommends: test cloud authentication on a pilot group with staged rollout, cut the whole domain over to password hash sync (PHS), and finally decommission AD FS.
+This phase runs a migration that many large organizations are currently going through. I federated `zaraainc.com` with AD FS on a new VM called ADFS01, so that Entra sends sign-ins for that domain back on-premises. Then I moved off AD FS the way Microsoft recommends: test cloud authentication on a pilot group with staged rollout, cut the whole domain over to password hash sync (PHS), and finally decommission AD FS.
 
 1. First I need to add a zone for `sts.zaraainc.com` on the DC.
 `sts.zaraainc.com` is the federation service name that I am using, and the address that users will get redirected to when they sign in. STS is *Security Token Service*, the role that AD FS plays: it checks the AD password and gives the user a signed token that Entra trusts in place of checking the password itself.
@@ -227,7 +227,7 @@ This phase runs a migration that many large organizations are currently going th
 >Resolve-DnsName sts.zaraainc.com
 
 2. Creating a TLS certificate
-Because I am not standing up a trusted certificate authority for the purpose of this lab, I will use the self-signed certificate `.cer` file I created on SYNC01.
+Because I am not standing up a trusted certificate authority for the purpose of this lab, I used the self-signed certificate `.cer` file I created on SYNC01.
 
 ![Certificate creation](docs/images/cer.jpg)
 
@@ -277,7 +277,7 @@ Martin Connor can log back into the cloud outside of the private network, with n
 
 ![Martin](docs/images/martin.jpg)
 
-I deleted the `CloudAuth` security group, and turned PHS Off in Entra > Connect Sync. On DC1, I deleted the gMSA account that was automatically created during ADFS, removed ADFS01 from the domain, removed the certificate from my servers, and shutdown and deleted the ADFS01 VM.
+I deleted the `CloudAuth` security group, and turned Staged Rollout Off in Entra > Connect Sync. On DC1, I deleted the gMSA account that was automatically created during ADFS, removed ADFS01 from the domain, removed the certificate from my servers, and shutdown and deleted the ADFS01 VM.
 
 `zaraainc.com` has officially migrated off federation.
 
